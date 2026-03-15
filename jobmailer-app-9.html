@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JOBMAILER.DE</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f8f8f8; color: #111; font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 15px; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* HEADER */
+.header { background: #1a1a2e; color: #fff; padding: 16px 20px; }
+.header h1 { font-size: 28px; font-weight: 700; color: #ffd700; letter-spacing: 2px; }
+.header p { font-size: 12px; color: #aaa; margin-top: 4px; }
+
+/* CARD */
+.card { background: #fff; border: 2px solid #e0e0e0; border-radius: 8px; padding: 20px; margin: 16px; }
+.card-title { font-size: 14px; font-weight: 700; color: #1a1a2e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #ffd700; }
+
+/* FIELDS */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; font-weight: 700; color: #444; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+.field input, .field textarea, .field select {
+  width: 100%; padding: 12px 14px; border: 2px solid #ccc; border-radius: 6px;
+  font-size: 14px; font-family: 'IBM Plex Sans Arabic', sans-serif; color: #111;
+  background: #fff; outline: none; transition: border-color .2s;
+}
+.field input:focus, .field textarea:focus { border-color: #1a1a2e; }
+.field textarea { resize: vertical; min-height: 80px; }
+.hint { font-size: 11px; color: #888; margin-top: 4px; }
+.hint a { color: #1565c0; }
+
+/* BUTTONS */
+.btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 6px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center; margin-bottom: 10px; transition: all .2s; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.btn-yellow { background: #ffd700; color: #1a1a2e; }
+.btn-yellow:hover { background: #ffcc00; }
+.btn-dark { background: #1a1a2e; color: #fff; }
+.btn-dark:hover { background: #2a2a4e; }
+.btn-red { background: #c62828; color: #fff; }
+.btn-green { background: #2e7d32; color: #fff; }
+.btn-outline { background: #fff; color: #1a1a2e; border: 2px solid #1a1a2e; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px; }
+.stat { background: #fff; border: 2px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; }
+.stat-num { font-size: 32px; font-weight: 700; color: #1a1a2e; }
+.stat-lbl { font-size: 11px; color: #888; margin-top: 4px; text-transform: uppercase; }
+
+/* TABS */
+.tabs { display: flex; margin: 0 16px; border-bottom: 2px solid #e0e0e0; }
+.tab { flex: 1; padding: 12px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; color: #888; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; border-top: none; border-left: none; border-right: none; }
+.tab.active { color: #1a1a2e; border-bottom-color: #ffd700; }
+
+/* TABLE */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { background: #1a1a2e; color: #fff; padding: 10px 8px; text-align: right; font-size: 11px; text-transform: uppercase; }
+.tbl td { padding: 10px 8px; border-bottom: 1px solid #eee; vertical-align: middle; }
+.tbl tr:hover td { background: #f5f5f5; }
+
+/* STATUS */
+.status { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.s-pending { background: #fff8e1; color: #f57f17; border: 1px solid #ffd700; }
+.s-sent { background: #e8f5e9; color: #2e7d32; border: 1px solid #4caf50; }
+.s-replied { background: #e3f2fd; color: #1565c0; border: 1px solid #42a5f5; }
+.s-rejected { background: #ffebee; color: #c62828; border: 1px solid #ef5350; }
+.s-sending { background: #f3e5f5; color: #6a1b9a; border: 1px solid #9c27b0; }
+
+/* LOG */
+.logbox { background: #1a1a2e; color: #fff; padding: 12px; border-radius: 6px; height: 120px; overflow-y: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 1.8; margin-bottom: 14px; }
+.log-ok { color: #69f0ae; }
+.log-err { color: #ff5252; }
+.log-info { color: #ffd700; }
+.log-warn { color: #ffab40; }
+
+/* MODAL */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+.overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 10px; width: 100%; max-width: 600px; max-height: 90vh; display: flex; flex-direction: column; }
+.modal-head { padding: 16px 20px; border-bottom: 2px solid #eee; }
+.modal-head h3 { font-size: 15px; color: #1a1a2e; }
+.modal-head p { font-size: 12px; color: #888; margin-top: 3px; }
+.modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+.modal-foot { padding: 12px 20px; border-top: 2px solid #eee; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-sm { width: auto; padding: 10px 16px; font-size: 13px; margin-bottom: 0; }
+.email-subject { background: #fff8e1; border: 2px solid #ffd700; border-radius: 6px; padding: 10px 14px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.email-body { background: #f8f8f8; border: 2px solid #e0e0e0; border-radius: 6px; padding: 14px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; min-height: 150px; }
+.email-edit { background: #fff; border: 2px solid #1a1a2e; border-radius: 6px; padding: 14px; font-size: 13px; line-height: 1.8; width: 100%; min-height: 150px; resize: vertical; outline: none; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.subject-edit { background: #fff; border: 2px solid #1a1a2e; border-radius: 6px; padding: 10px 14px; font-size: 13px; width: 100%; margin-bottom: 12px; outline: none; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+
+/* SPINNER */
+.spinner { width: 30px; height: 30px; border: 3px solid #eee; border-top-color: #1a1a2e; border-radius: 50%; animation: spin .7s linear infinite; margin: 30px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.generating { text-align: center; padding: 30px; color: #888; font-size: 13px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1a1a2e; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; z-index: 1000; display: none; white-space: nowrap; }
+.toast.success { background: #2e7d32; }
+.toast.error { background: #c62828; }
+
+/* PROGRESS */
+.progress { background: #e0e0e0; border-radius: 4px; height: 8px; margin-bottom: 8px; overflow: hidden; }
+.progress-fill { height: 100%; background: #ffd700; transition: width .5s; }
+
+/* WARMUP */
+.warmup { background: #1a1a2e; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; }
+.warmup-bar { flex: 1; max-width: 120px; height: 4px; background: #444; border-radius: 2px; overflow: hidden; }
+.warmup-fill { height: 100%; background: #ffd700; }
+
+/* PROXY BOX */
+.proxy-box { background: #fff8e1; border: 2px solid #ffd700; border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+.proxy-box p { font-size: 12px; color: #555; margin-bottom: 10px; }
+
+/* FILE UPLOAD */
+.upload-zone { border: 2px dashed #ccc; border-radius: 6px; padding: 16px; text-align: center; cursor: pointer; background: #fafafa; transition: all .2s; }
+.upload-zone:hover { border-color: #1a1a2e; background: #f0f0f0; }
+.upload-zone.has { border-color: #2e7d32; border-style: solid; background: #e8f5e9; }
+input[type=file] { display: none; }
+
+.add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (min-width: 600px) { .add-row { grid-template-columns: 1fr 1fr 1fr auto; } }
+
+.reminder-tag { display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffab40; border-radius: 4px; font-size: 10px; padding: 2px 6px; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP PAGE -->
+<div id="page-setup" class="page active">
+  <div class="header">
+    <h1>JOBMAILER.DE</h1>
+    <p>إعداد أولي — مرة واحدة فقط</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">👤 بياناتك الشخصية</div>
+    <div class="field"><label>الاسم الكامل *</label><input id="s-name" placeholder="مثال: Bilal Lzrague" type="text"></div>
+    <div class="field"><label>رقم الهاتف</label><input id="s-phone" placeholder="+212 6..." type="tel"></div>
+    <div class="field"><label>مدينة الإقامة</label><input id="s-city" placeholder="Meknès" type="text"></div>
+    <div class="field"><label>نبذة قصيرة (اختياري)</label><textarea id="s-intro" placeholder="خبرة في صيانة السيارات، مستوى ألمانية B2..."></textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📧 إعدادات Gmail</div>
+    <div class="field">
+      <label>Gmail *</label>
+      <input id="s-gmail" type="email" placeholder="bilallzrague.10@gmail.com">
+    </div>
+<input id="s-pass" type="hidden" value="not-needed">
+  </div>
+
+<input id="s-api" type="hidden" value="not-needed">
+
+  <div class="card">
+    <div class="card-title">🔗 Apps Script Proxy</div>
+    <div class="field">
+      <label>رابط n8n Webhook *</label>
+      <input id="s-proxy" type="url" placeholder="https://billihh.app.n8n.cloud/webhook/send-email">
+      <div class="hint">من n8n → Webhook node → انسخ Production URL</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📎 ملف CV — PDF</div>
+    <div class="field">
+      <label for="s-cv">رفع Lebenslauf.pdf</label>
+      <label for="s-cv-input">
+        <div class="upload-zone" id="cv-zone">
+          <div style="font-size:28px;margin-bottom:6px">⬆️</div>
+          <div style="font-size:13px;color:#888">اضغط لاختيار CV.pdf</div>
+        </div>
+      </label>
+      <input id="s-cv-input" type="file" accept=".pdf">
+    </div>
+  </div>
+
+  <div style="padding: 0 16px 30px">
+    <button class="btn btn-yellow" onclick="saveConfig()">💾 حفظ والبدء</button>
+  </div>
+</div>
+
+<!-- MAIN PAGE -->
+<div id="page-main" class="page">
+  <div class="header">
+    <h1>JOBMAILER.DE</h1>
+    <p id="header-info">KFZ-Mechatroniker · Ausbildung · 🇲🇦 → 🇩🇪</p>
+  </div>
+
+  <div class="warmup">
+    <span>الأسبوع <span id="week-num">1</span></span>
+    <div class="warmup-bar"><div class="warmup-fill" id="warmup-fill" style="width:0%"></div></div>
+    <span id="warmup-label">0/20 اليوم</span>
+    <span id="berlin-time" style="margin-right:auto;color:#aaa">برلين --:--</span>
+    <button onclick="showSettings()" style="background:transparent;border:1px solid #444;color:#aaa;padding:4px 10px;font-size:11px;cursor:pointer;border-radius:4px">⚙️ إعدادات</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">إجمالي</div></div>
+    <div class="stat"><div class="stat-num" id="s-sent" style="color:#2e7d32">0</div><div class="stat-lbl">أُرسل</div></div>
+    <div class="stat"><div class="stat-num" id="s-replied" style="color:#1565c0">0</div><div class="stat-lbl">ردوا</div></div>
+  </div>
+  <div class="stats" style="margin-top:-6px">
+    <div class="stat"><div class="stat-num" id="s-rejected" style="color:#c62828">0</div><div class="stat-lbl">رُفض</div></div>
+    <div class="stat"><div class="stat-num" id="s-pending" style="color:#f57f17">0</div><div class="stat-lbl">معلق</div></div>
+    <div class="stat"><div class="stat-num" id="s-reminder" style="color:#e65100">0</div><div class="stat-lbl">تذكير</div></div>
+  </div>
+
+  <div style="margin: 0 16px 16px">
+    <div id="progress-wrap" style="display:none;margin-bottom:12px">
+      <div class="progress"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#888">
+        <span id="progress-label">جاري الإرسال...</span>
+        <span id="progress-pct">0%</span>
+      </div>
+    </div>
+    <button class="btn btn-yellow" id="send-btn" onclick="startSending()">🚀 بدء الإرسال</button>
+    <button class="btn btn-red" id="stop-btn" onclick="stopSending()" style="display:none">⛔ إيقاف</button>
+    <button class="btn btn-green" id="reminder-btn" onclick="sendReminders()" style="display:none">🔔 إرسال التذكيرات (<span id="reminder-count">0</span>)</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('companies',this)">➕ الشركات</button>
+    <button class="tab" onclick="showTab('tracker',this)">📊 المتابعة</button>
+  </div>
+
+  <!-- COMPANIES TAB -->
+  <div id="tab-companies">
+    <div class="card">
+      <div class="card-title">إضافة شركات</div>
+      <div class="add-row" style="margin-bottom:10px">
+        <div class="field" style="margin:0"><label>الشركة *</label><input id="co-name" placeholder="KFZ GmbH"></div>
+        <div class="field" style="margin:0"><label>البريد *</label><input id="co-email" placeholder="info@firma.de"></div>
+        <div class="field" style="margin:0"><label>المدير</label><input id="co-ceo" placeholder="Herr Müller"></div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="btn btn-dark btn-sm" onclick="addCompany()" style="white-space:nowrap">+ إضافة</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <label for="csv-input" style="cursor:pointer">
+          <div class="btn btn-outline btn-sm" style="width:auto;padding:8px 14px;font-size:12px;margin:0">📥 استيراد CSV</div>
+        </label>
+        <input id="csv-input" type="file" accept=".csv" onchange="importCSV(this)">
+        <button onclick="clearAll()" class="btn btn-sm" style="background:#ffebee;color:#c62828;border:1px solid #ef5350;width:auto;padding:8px 14px;font-size:12px;margin:0">🗑 حذف الكل</button>
+      </div>
+      <div id="companies-wrap">
+        <div style="text-align:center;padding:30px;color:#ccc;font-size:13px">أضف شركات أو استورد CSV</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRACKER TAB -->
+  <div id="tab-tracker" style="display:none">
+    <div class="card">
+      <div class="card-title">سجل الأنشطة</div>
+      <div class="logbox" id="logbox">
+        <span style="color:#555">// سيظهر هنا سجل الإرسال...</span>
+      </div>
+      <div id="tracker-wrap">
+        <div style="text-align:center;padding:30px;color:#ccc;font-size:13px">لا توجد شركات بعد</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>👁️ معاينة الإيميل</h3>
+      <p id="modal-to">—</p>
+    </div>
+    <div class="modal-body" id="modal-body">
+      <div class="generating"><div class="spinner"></div><p>جاري كتابة الإيميل بالذكاء الاصطناعي...</p></div>
+    </div>
+    <div class="modal-foot">
+      <span id="modal-counter" style="font-size:12px;color:#888;margin-left:auto"></span>
+      <button class="btn btn-outline btn-sm" id="edit-btn" onclick="toggleEdit()">✏️ تعديل</button>
+      <button class="btn btn-sm" style="background:#eee;color:#333;border:none" onclick="decide('stop')">⛔ إيقاف</button>
+      <button class="btn btn-outline btn-sm" onclick="decide('skip')">⏭️ تخطي</button>
+      <button class="btn btn-yellow btn-sm" onclick="decide('send')">📨 إرسال</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let config = {};
+let companies = [];
+let cvBase64 = null;
+let cvName = 'Lebenslauf.pdf';
+let sending = false;
+let cancelFlag = false;
+let resolvePreview = null;
+let editMode = false;
+let curSubject = '';
+let curBody = '';
+
+// ── INIT ──
+window.onload = () => {
+  try {
+    const saved = localStorage.getItem('jm_cfg');
+    if (saved) { config = JSON.parse(saved); showMain(); }
+  } catch(e) { console.log(e); }
+
+  document.getElementById('s-cv-input').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    cvName = f.name;
+    const r = new FileReader();
+    r.onload = ev => {
+      cvBase64 = ev.target.result.split(',')[1];
+      try { localStorage.setItem('jm_cv', cvBase64); localStorage.setItem('jm_cvn', cvName); } catch(e){}
+    };
+    r.readAsDataURL(f);
+    document.getElementById('cv-zone').innerHTML = `<div style="font-size:24px;margin-bottom:6px">✅</div><div style="font-size:13px;color:#2e7d32;font-weight:700">${f.name}</div>`;
+    document.getElementById('cv-zone').classList.add('has');
+  };
+
+  updateBerlin();
+  setInterval(updateBerlin, 30000);
+};
+
+function updateBerlin() {
+  const b = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' }));
+  const h = b.getHours(), d = b.getDay();
+  const biz = d >= 1 && d <= 5 && h >= 8 && h < 17;
+  document.getElementById('berlin-time').textContent = `برلين ${b.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} ${biz?'🟢':'🔴'}`;
+}
+
+// ── SAVE CONFIG ──
+function saveConfig() {
+  const name = document.getElementById('s-name').value.trim();
+  const gmail = document.getElementById('s-gmail').value.trim();
+  const pass = document.getElementById('s-pass').value.trim();
+  const api = document.getElementById('s-api').value.trim();
+  const proxy = document.getElementById('s-proxy').value.trim();
+
+  if (!name) { alert('⚠️ أدخل اسمك الكامل'); return; }
+  if (!gmail) { alert('⚠️ أدخل Gmail'); return; }
+  if (!proxy) { alert('⚠️ أدخل رابط n8n Webhook'); return; }
+
+  config = {
+    name, gmail, pass, api, proxy,
+    phone: document.getElementById('s-phone').value.trim(),
+    city: document.getElementById('s-city').value.trim(),
+    intro: document.getElementById('s-intro').value.trim(),
+    startDate: new Date().toISOString(),
+  };
+
+  try {
+    const existing = localStorage.getItem('jm_cfg');
+    if (existing) { const old = JSON.parse(existing); if (old.startDate) config.startDate = old.startDate; }
+    localStorage.setItem('jm_cfg', JSON.stringify(config));
+    const cv = localStorage.getItem('jm_cv');
+    if (cv) { cvBase64 = cv; cvName = localStorage.getItem('jm_cvn') || 'Lebenslauf.pdf'; }
+  } catch(e) { console.log(e); }
+
+  showMain();
+  toast('✅ تم الحفظ بنجاح!', 'success');
+}
+
+function showSettings() {
+  document.getElementById('page-main').classList.remove('active');
+  document.getElementById('page-setup').classList.add('active');
+  if (config.name) document.getElementById('s-name').value = config.name;
+  if (config.gmail) document.getElementById('s-gmail').value = config.gmail;
+  if (config.phone) document.getElementById('s-phone').value = config.phone;
+  if (config.city) document.getElementById('s-city').value = config.city;
+  if (config.intro) document.getElementById('s-intro').value = config.intro;
+  if (config.proxy) document.getElementById('s-proxy').value = config.proxy;
+}
+
+function showMain() {
+  document.getElementById('page-setup').classList.remove('active');
+  document.getElementById('page-main').classList.add('active');
+  try {
+    const saved = localStorage.getItem('jm_cos');
+    if (saved) { companies = JSON.parse(saved); }
+    if (!cvBase64) {
+      const cv = localStorage.getItem('jm_cv');
+      if (cv) { cvBase64 = cv; cvName = localStorage.getItem('jm_cvn') || 'Lebenslauf.pdf'; }
+    }
+  } catch(e) {}
+  renderAll();
+  updateStats();
+  updateWarmup();
+}
+
+// ── WARMUP ──
+function getWeek() {
+  try {
+    const s = config.startDate || new Date().toISOString();
+    return Math.min(3, Math.floor((Date.now() - new Date(s).getTime()) / (7*86400000)) + 1);
+  } catch(e) { return 1; }
+}
+function getTodaySent() {
+  try {
+    if (localStorage.getItem('jm_day') === new Date().toDateString())
+      return parseInt(localStorage.getItem('jm_sent') || '0');
+  } catch(e) {}
+  return 0;
+}
+function incSent() {
+  const n = getTodaySent() + 1;
+  try { localStorage.setItem('jm_sent', n); localStorage.setItem('jm_day', new Date().toDateString()); } catch(e) {}
+  updateWarmup();
+}
+function updateWarmup() {
+  const week = getWeek();
+  const limits = {1:20, 2:50, 3:100};
+  const limit = limits[week] || 100;
+  const sent = getTodaySent();
+  const rem = Math.max(0, limit - sent);
+  document.getElementById('week-num').textContent = week;
+  document.getElementById('warmup-fill').style.width = `${Math.min(100,(sent/limit)*100)}%`;
+  document.getElementById('warmup-label').textContent = `${sent}/${limit} (${rem} متبقي)`;
+}
+
+// ── COMPANIES ──
+function save() {
+  try { localStorage.setItem('jm_cos', JSON.stringify(companies)); } catch(e) {}
+}
+
+function addCompany() {
+  const name = document.getElementById('co-name').value.trim();
+  const email = document.getElementById('co-email').value.trim();
+  if (!name || !email) { toast('أدخل اسم الشركة والإيميل', 'error'); return; }
+  companies.push({ id: Date.now(), name, email, ceo: document.getElementById('co-ceo').value.trim(), status: 'pending', sentAt: null, reminderSent: false });
+  document.getElementById('co-name').value = '';
+  document.getElementById('co-email').value = '';
+  document.getElementById('co-ceo').value = '';
+  save(); renderAll(); updateStats();
+}
+
+function importCSV(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const rows = ev.target.result.split('\n').slice(1).filter(Boolean).map((line, i) => {
+      const [name, email, ceo] = line.split(',').map(s => s?.trim().replace(/"/g,'') || '');
+      return { id: Date.now()+i, name, email, ceo:ceo||'', status:'pending', sentAt:null, reminderSent:false };
+    }).filter(r => r.name && r.email);
+    companies = [...companies, ...rows];
+    save(); renderAll(); updateStats();
+    toast(`✅ استُورد ${rows.length} شركة`, 'success');
+  };
+  r.readAsText(f);
+}
+
+function clearAll() {
+  if (!confirm('حذف كل الشركات؟')) return;
+  companies = []; save(); renderAll(); updateStats();
+}
+
+function delCompany(id) {
+  companies = companies.filter(c => c.id !== id);
+  save(); renderAll(); updateStats();
+}
+
+function setStatus(id, st) {
+  const co = companies.find(c => c.id === id);
+  if (co) { co.status = st; save(); updateStats(); renderAll(); }
+}
+
+function daysSince(d) {
+  if (!d) return 0;
+  return Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+}
+
+function needsReminder(co) {
+  return co.status === 'sent' && daysSince(co.sentAt) >= 15;
+}
+
+// ── RENDER ──
+const SC = { pending:'s-pending', sent:'s-sent', replied:'s-replied', rejected:'s-rejected', sending:'s-sending' };
+const ST = { pending:'معلق ⏳', sent:'أُرسل ✓', replied:'رد ✓', rejected:'رُفض ✗', sending:'جاري...' };
+
+function renderAll() {
+  // Companies table
+  const cw = document.getElementById('companies-wrap');
+  if (!companies.length) {
+    cw.innerHTML = '<div style="text-align:center;padding:30px;color:#ccc;font-size:13px">أضف شركات أو استورد CSV</div>';
+  } else {
+    cw.innerHTML = `<div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>الشركة</th><th>البريد</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${companies.map(co => `<tr>
+        <td><strong>${co.name}</strong>${co.ceo?`<br><small style="color:#888">${co.ceo}</small>`:''}</td>
+        <td style="font-size:12px;color:#555">${co.email}</td>
+        <td><span class="status ${SC[co.status]||'s-pending'}">${ST[co.status]||'معلق'}</span></td>
+        <td><button onclick="delCompany(${co.id})" style="background:#ffebee;border:1px solid #ef5350;color:#c62828;padding:4px 8px;cursor:pointer;border-radius:4px;font-size:12px">✕</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  // Tracker table
+  const tw = document.getElementById('tracker-wrap');
+  if (!companies.length) {
+    tw.innerHTML = '<div style="text-align:center;padding:30px;color:#ccc;font-size:13px">لا توجد شركات</div>';
+  } else {
+    tw.innerHTML = `<div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>الشركة</th><th>الإرسال</th><th>الأيام</th><th>الحالة</th><th>تحديث</th></tr></thead>
+      <tbody>${companies.map(co => `<tr>
+        <td><strong>${co.name}</strong>${needsReminder(co)&&!co.reminderSent?'<div class="reminder-tag">⏰ تذكير</div>':''}</td>
+        <td style="font-size:12px;color:#555">${co.sentAt?new Date(co.sentAt).toLocaleDateString('de-DE'):'—'}</td>
+        <td style="font-size:12px;color:#555">${co.sentAt?daysSince(co.sentAt)+'d':'—'}</td>
+        <td><span class="status ${SC[co.status]||'s-pending'}">${ST[co.status]||'معلق'}</span></td>
+        <td><select onchange="setStatus(${co.id},this.value)" style="font-size:12px;padding:4px;border:1px solid #ccc;border-radius:4px">
+          <option value="pending" ${co.status==='pending'?'selected':''}>معلق</option>
+          <option value="sent" ${co.status==='sent'?'selected':''}>أُرسل</option>
+          <option value="replied" ${co.status==='replied'?'selected':''}>رد</option>
+          <option value="rejected" ${co.status==='rejected'?'selected':''}>رُفض</option>
+        </select></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent = companies.length;
+  document.getElementById('s-sent').textContent = companies.filter(c=>['sent','replied'].includes(c.status)).length;
+  document.getElementById('s-replied').textContent = companies.filter(c=>c.status==='replied').length;
+  document.getElementById('s-rejected').textContent = companies.filter(c=>c.status==='rejected').length;
+  document.getElementById('s-pending').textContent = companies.filter(c=>c.status==='pending').length;
+  const rem = companies.filter(c=>needsReminder(c)&&!c.reminderSent).length;
+  document.getElementById('s-reminder').textContent = rem;
+  document.getElementById('reminder-count').textContent = rem;
+  document.getElementById('reminder-btn').style.display = rem > 0 ? 'block' : 'none';
+}
+
+// ── TABS ──
+function showTab(name, btn) {
+  document.getElementById('tab-companies').style.display = name==='companies' ? 'block' : 'none';
+  document.getElementById('tab-tracker').style.display = name==='tracker' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── LOG ──
+function addLog(msg, type='info') {
+  const box = document.getElementById('logbox');
+  const d = document.createElement('div');
+  d.className = `log-${type}`;
+  d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  if (box.children.length === 1 && box.children[0].tagName === 'SPAN') box.innerHTML = '';
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── AI EMAIL ──
+async function generateEmail(co) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': config.api, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 700,
+      messages: [{ role: 'user', content: `Schreibe eine professionelle Bewerbungs-E-Mail auf Deutsch für eine KFZ-Mechatroniker Ausbildungsstelle.
+
+Bewerber: ${config.name}${config.phone?` | Tel: ${config.phone}`:''}${config.city?` | Wohnort: ${config.city}`:''}
+Profil: ${config.intro||'Motivierter Bewerber, Deutschniveau B2, Erfahrung in Fahrzeugwartung'}
+
+Firma: ${co.name}${co.ceo?` | Ansprechpartner: ${co.ceo}`:''}
+
+Regeln:
+- Erwähne "${co.name}" namentlich
+- ${co.ceo?`Spreche "${co.ceo}" direkt an`:'Sehr geehrte Damen und Herren,'}
+- Max 3 Absätze, professionell
+- Bitte um Vorstellungsgespräch
+- Erste Zeile: "Betreff: ..."
+
+Nur den E-Mail-Text.` }]
+    })
+  });
+  const d = await res.json();
+  if (d.error) throw new Error(d.error.message);
+  return d.content?.[0]?.text || '';
+}
+
+// ── SEND VIA PROXY ──
+async function sendViaProxy(to, subject, body) {
+  const res = await fetch(config.proxy, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, subject, body, fromEmail: config.gmail, fromName: config.name, appPassword: config.pass, cvBase64: cvBase64||null, cvName }),
+  });
+  const d = await res.json();
+  if (!d.success) throw new Error(d.error || 'فشل');
+  return true;
+}
+
+// ── PREVIEW MODAL ──
+function showModal(co, subject, body, i, total) {
+  return new Promise(resolve => {
+    resolvePreview = resolve;
+    editMode = false;
+    curSubject = subject;
+    curBody = body;
+    document.getElementById('modal-to').textContent = `إلى: ${co.name} — ${co.email}`;
+    document.getElementById('modal-counter').textContent = `${i} / ${total}`;
+    document.getElementById('modal-body').innerHTML = `
+      <div class="email-subject">📋 ${subject}</div>
+      <div class="email-body">${body}</div>`;
+    document.getElementById('edit-btn').textContent = '✏️ تعديل';
+    document.getElementById('modal').classList.add('show');
+  });
+}
+
+function showLoading(co, i, total) {
+  document.getElementById('modal-to').textContent = `✍️ كتابة إيميل لـ ${co.name}...`;
+  document.getElementById('modal-counter').textContent = `${i} / ${total}`;
+  document.getElementById('modal-body').innerHTML = '<div class="generating"><div class="spinner"></div><p>جاري الكتابة...</p></div>';
+  document.getElementById('modal').classList.add('show');
+}
+
+function toggleEdit() {
+  editMode = !editMode;
+  document.getElementById('edit-btn').textContent = editMode ? '👁️ عرض' : '✏️ تعديل';
+  if (editMode) {
+    document.getElementById('modal-body').innerHTML = `
+      <input class="subject-edit" id="e-subj" value="${curSubject.replace(/"/g,'&quot;')}">
+      <textarea class="email-edit" id="e-body">${curBody}</textarea>`;
+  } else {
+    curSubject = document.getElementById('e-subj')?.value || curSubject;
+    curBody = document.getElementById('e-body')?.value || curBody;
+    document.getElementById('modal-body').innerHTML = `
+      <div class="email-subject">📋 ${curSubject}</div>
+      <div class="email-body">${curBody}</div>`;
+  }
+}
+
+function decide(action) {
+  if (editMode) {
+    curSubject = document.getElementById('e-subj')?.value || curSubject;
+    curBody = document.getElementById('e-body')?.value || curBody;
+  }
+  document.getElementById('modal').classList.remove('show');
+  if (resolvePreview) { resolvePreview({ action, subject: curSubject, body: curBody }); resolvePreview = null; }
+}
+
+// ── MAIN SEND ──
+async function startSending() {
+  const pending = companies.filter(c => c.status === 'pending');
+  if (!pending.length) { toast('لا توجد شركات معلقة', 'error'); return; }
+  const limits = {1:20, 2:50, 3:100};
+  const limit = limits[getWeek()] || 100;
+  const remaining = Math.max(0, limit - getTodaySent());
+  if (remaining <= 0) { toast('وصلت للحد اليومي! حاول غداً', 'error'); return; }
+
+  const toSend = pending.slice(0, remaining);
+  sending = true; cancelFlag = false;
+  document.getElementById('send-btn').style.display = 'none';
+  document.getElementById('stop-btn').style.display = 'block';
+  document.getElementById('progress-wrap').style.display = 'block';
+  showTab('tracker', document.querySelectorAll('.tab')[1]);
+  addLog(`🚀 بدء الإرسال — ${toSend.length} شركة`, 'info');
+
+  for (let i = 0; i < toSend.length; i++) {
+    if (cancelFlag) { addLog('⛔ تم الإيقاف', 'warn'); break; }
+    const co = toSend[i];
+    const pct = Math.round((i/toSend.length)*100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = pct + '%';
+    co.status = 'sending'; renderAll();
+
+    addLog(`📨 إرسال إلى ${co.name}...`, 'info');
+    try {
+      await sendViaProxy(co.email, co.name, co.ceo);
+      co.status = 'sent'; co.sentAt = new Date().toISOString();
+      incSent();
+      addLog(`✅ نجح → ${co.name}`, 'ok');
+    } catch(err) {
+      co.status = 'pending';
+      addLog(`❌ فشل → ${co.name}: ${err.message}`, 'err');
+    }
+    save(); renderAll(); updateStats();
+
+    if (i < toSend.length-1 && !cancelFlag) {
+      const sec = 60 + Math.random() * 120;
+      addLog(`⏳ انتظار ${Math.round(sec)} ثانية (مضاد Spam)...`, 'info');
+      await new Promise(r => setTimeout(r, sec * 1000));
+    }
+  }
+
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('send-btn').style.display = 'block';
+  document.getElementById('stop-btn').style.display = 'none';
+  sending = false;
+  addLog('🎉 انتهى الإرسال!', 'ok');
+  toast('✅ انتهى الإرسال!', 'success');
+}
+
+function stopSending() {
+  cancelFlag = true;
+  document.getElementById('send-btn').style.display = 'block';
+  document.getElementById('stop-btn').style.display = 'none';
+  sending = false;
+}
+
+// ── REMINDERS ──
+async function sendReminders() {
+  const toRemind = companies.filter(c => needsReminder(c) && !c.reminderSent);
+  if (!toRemind.length) { toast('لا يوجد من يحتاج تذكير', 'info'); return; }
+  showTab('tracker', document.querySelectorAll('.tab')[1]);
+  addLog(`🔔 إرسال ${toRemind.length} تذكير...`, 'info');
+  for (const co of toRemind) {
+    try {
+      const greeting = co.ceo ? `Sehr geehrte${co.ceo.includes('Frau')?'':'r'} ${co.ceo},` : 'Sehr geehrte Damen und Herren,';
+      const body = `${greeting}\n\nvor ${daysSince(co.sentAt)} Tagen habe ich mich bei ${co.name} um eine Ausbildungsstelle als KFZ-Mechatroniker beworben und noch keine Rückmeldung erhalten.\n\nIch bin weiterhin sehr interessiert und möchte freundlich nachfragen.\n\nMit freundlichen Grüßen,\n${config.name}\nTel: ${config.phone}\nE-Mail: ${config.gmail}`;
+      await sendViaProxy(co.email, `Nachfrage: Bewerbung KFZ-Mechatroniker – ${config.name}`, body);
+      co.reminderSent = true;
+      addLog(`🔔 تذكير أُرسل → ${co.name}`, 'ok');
+      await new Promise(r => setTimeout(r, 30000 + Math.random()*30000));
+    } catch(err) {
+      addLog(`❌ فشل تذكير → ${co.name}: ${err.message}`, 'err');
+    }
+  }
+  save(); renderAll(); updateStats();
+  toast('✅ تم إرسال التذكيرات', 'success');
+}
+
+// ── TOAST ──
+let toastTimer;
+function toast(msg, type='info') {
+  clearTimeout(toastTimer);
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type}`;
+  el.style.display = 'block';
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+</script>
+</body>
+</html>
